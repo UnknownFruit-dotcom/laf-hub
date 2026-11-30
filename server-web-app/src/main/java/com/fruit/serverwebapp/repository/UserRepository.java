@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -17,8 +18,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByLoginAndIdNot(String login, Long id);
 
     @Query("""
-    SELECT u FROM User u 
+    SELECT u FROM User u
     WHERE (:isActive IS NULL OR u.isActive = :isActive)
     """)
     List<User> findFiltered(@Param("isActive") Boolean isActive);
+
+    Optional<User> findByLoginAndIsActiveIsTrue(String login);
 }
