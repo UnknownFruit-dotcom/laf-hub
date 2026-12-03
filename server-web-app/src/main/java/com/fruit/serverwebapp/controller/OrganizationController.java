@@ -1,17 +1,22 @@
 package com.fruit.serverwebapp.controller;
 
+import com.fruit.serverwebapp.dto.request.JoinRequest;
 import com.fruit.serverwebapp.dto.request.OrganizationRequest;
 import com.fruit.serverwebapp.dto.request.OrganizationUpdateRequest;
 
 import com.fruit.serverwebapp.dto.response.OrganizationCreatedResponse;
 import com.fruit.serverwebapp.dto.response.OrganizationResponse;
 import com.fruit.serverwebapp.dto.response.ParticipationResponse;
+import com.fruit.serverwebapp.security.CustomUserDetails;
 import com.fruit.serverwebapp.service.OrganizationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -31,23 +36,38 @@ public class OrganizationController {
     }
 
     @PostMapping()
-    public ResponseEntity<OrganizationCreatedResponse> createOrg(@Valid @RequestBody OrganizationRequest request) {
-        return ResponseEntity.ok(organizationService.createOrg(request));
+    public ResponseEntity<OrganizationCreatedResponse> createOrg(
+            @Valid @RequestBody OrganizationRequest request,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+        var orgResponse = organizationService.createOrg(request, currentUser.getId());
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(orgResponse.id())
+                .toUri();
+        return ResponseEntity.created(location).body(orgResponse);
     }
 
     @PostMapping("/{orgId}/join")
     public ResponseEntity<ParticipationResponse> joinOrg(
             @PathVariable Long orgId,
-            @RequestParam Long userId,
-            @RequestParam String passcode) {
-        return ResponseEntity.ok(organizationService.joinOrg(orgId, userId, passcode));
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            @Valid @RequestBody JoinRequest request) {
+        return ResponseEntity.ok(organizationService.joinOrg(orgId, currentUser.getId(), request.passcode()));
+    }
+
+    @PostMapping("/private/join")
+    public ResponseEntity<ParticipationResponse> joinPrivateOrg(
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            @Valid @RequestBody JoinRequest request) {
+        return ResponseEntity.ok(organizationService.joinPrivateOrg(currentUser.getId(), request.passcode()));
     }
 
     @PostMapping("/{orgId}/leave")
     public ResponseEntity<Void> leaveOrg(
             @PathVariable Long orgId,
-            @RequestParam Long userId) {
-        organizationService.leaveOrg(orgId, userId);
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+        organizationService.leaveOrg(orgId, currentUser.getId());
         return ResponseEntity.noContent().build();
     }
 

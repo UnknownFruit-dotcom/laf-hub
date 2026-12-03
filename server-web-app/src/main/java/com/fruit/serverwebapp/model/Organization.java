@@ -25,7 +25,7 @@ public class Organization {
     @Column
     private String description;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "verification_code_hash", nullable = false, unique = true)
     private String verificationCodeHash;
 
     @Column(name = "is_active", nullable = false)
@@ -43,6 +43,12 @@ public class Organization {
 
     @OneToMany(mappedBy = "organization", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<UserOrganization> participations = new ArrayList<>();
+
+    @Column(name = "is_public", nullable = false)
+    private Boolean isPublic = true;
+
+    @Column(name = "contact_info")
+    private String contactInformation;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

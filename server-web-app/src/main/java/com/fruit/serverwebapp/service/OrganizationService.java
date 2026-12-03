@@ -17,16 +17,14 @@ import com.fruit.serverwebapp.model.UserOrganization;
 import com.fruit.serverwebapp.repository.OrganizationRepository;
 import com.fruit.serverwebapp.repository.UserOrganizationRepository;
 import com.fruit.serverwebapp.repository.UserRepository;
+import com.fruit.serverwebapp.security.PasscodeHasher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Slf4j
@@ -39,7 +37,7 @@ public class OrganizationService {
     private final OrganizationRepository organizationRepository;
     private final UserOrganizationRepository userOrganizationRepository;
     private final OrganizationMapper organizationMapper;
-    private final PasswordEncoder passwordEncoder;
+    private final PasscodeHasher passcodeHasher;
     private final PasscodeGenerator passcodeGenerator;
 
     public List<OrganizationResponse> getOrgs(Boolean isActive) {
@@ -48,21 +46,21 @@ public class OrganizationService {
     }
 
     public OrganizationResponse getOrgById(Long id) {
-        Organization organization = organizationRepository.findById(id)
+        Organization organization = organizationRepository.findByIdAndIsPublicIsTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found with id: " + id));
         return organizationMapper.toResponse(organization);
     }
 
     @Transactional
-    public OrganizationCreatedResponse createOrg(OrganizationRequest request) {
+    public OrganizationCreatedResponse createOrg(OrganizationRequest request, Long userId) {
         Organization organization = organizationMapper.toEntity(request);
 
-        User user = userRepository.findById(request.createdById())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id:" + request.createdById()));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id:" + userId));
         organization.setCreatedBy(user);
 
-        String passcode = passcodeGenerator.generatePasscode();
-        organization.setVerificationCodeHash(passwordEncoder.encode(passcode));
+        String passcode = generateUniquePasscode();
+        organization.setVerificationCodeHash(passcodeHasher.hash(passcode));
 
         organization.setCreatedAt(LocalDateTime.now());
         organization.setLastActivityAt(LocalDateTime.now());
@@ -71,33 +69,59 @@ public class OrganizationService {
         return organizationMapper.toCreatedResponse(saved, passcode);
     }
 
+    private String generateUniquePasscode() {
+        for (int i = 0; i < 5; i++) {
+            String passcode = passcodeGenerator.generatePasscode();
+            if (!organizationRepository.existsByVerificationCodeHash(passcodeHasher.hash(passcode))) {
+                return passcode;
+            }
+        }
+        throw new IllegalStateException("Could not generate a unique passcode");
+    }
+
     @Transactional
     public ParticipationResponse joinOrg(Long orgId, Long userId, String passcode) {
-        Organization organization = organizationRepository.findById(orgId)
+        Organization org = organizationRepository.findByIdAndIsPublicIsTrue(orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found with id: " + orgId));
+        return confirmJoining(org, userId, passcode, true);
+    }
 
-        if (Boolean.FALSE.equals(organization.getIsActive())) {
-            throw new OrganizationDeactivatedException("Organization with id " + orgId + " has been deactivated");
+    @Transactional
+    public ParticipationResponse joinPrivateOrg(Long userId, String passcode) {
+        String hash = passcodeHasher.hash(passcode);
+        Organization org = organizationRepository.findByVerificationCodeHash(hash)
+                .orElseThrow(() -> new BadCredentialsException("Invalid passcode"));
+        return confirmJoining(org, userId, passcode, false);
+    }
+
+    private ParticipationResponse confirmJoining(Organization org,
+                                                 Long userId,
+                                                 String passcode,
+                                                 boolean verifyPasscode) {
+        if (verifyPasscode && !passcodeHasher.hash(passcode).equals(org.getVerificationCodeHash())) {
+            throw new BadCredentialsException("Invalid passcode");
+        }
+
+        if (Boolean.FALSE.equals(org.getIsActive())) {
+            throw new OrganizationDeactivatedException(
+                    "Organization with id " + org.getId() + " has been deactivated");
         }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id:" + userId));
 
-        if (!passwordEncoder.matches(passcode, organization.getVerificationCodeHash())) {
-            throw new BadCredentialsException("Invalid passcode");
-        }
-
-        if (userOrganizationRepository.existsByUserAndOrganization(user, organization)) {
-            throw new AlreadyJoinedException("User with id " + user.getId() + " has already joined the organization \"" + organization.getTitle() + "\"");
+        if (userOrganizationRepository.existsByUserAndOrganization(user, org)) {
+            throw new AlreadyJoinedException(
+                    "User with id " + user.getId() + " has already joined the organization \"" + org.getTitle() + "\"");
         }
 
         var participation = new UserOrganization();
-        participation.setOrganization(organization);
+        participation.setOrganization(org);
         participation.setUser(user);
         participation.setJoinedAt(LocalDateTime.now());
 
-        organization.setLastActivityAt(LocalDateTime.now());
-        organizationRepository.save(organization);
+        org.setLastActivityAt(LocalDateTime.now());
+        organizationRepository.save(org);
 
         return organizationMapper.toParticipationResponse(userOrganizationRepository.save(participation));
     }
@@ -111,7 +135,7 @@ public class OrganizationService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id:" + userId));
 
         UserOrganization participation = userOrganizationRepository.findByUserAndOrganization(user, organization)
-            .orElseThrow(() -> new NotJoinedException("User with id " + user.getId() + " has not joined the organization \"" + organization.getTitle() + "\""));
+            .orElseThrow(() -> new NotJoinedException("User with id " + userId + " has not joined the organization \"" + organization.getTitle() + "\""));
 
         organization.setLastActivityAt(LocalDateTime.now());
         organizationRepository.save(organization);
@@ -131,7 +155,7 @@ public class OrganizationService {
 
     @Transactional
     public int deleteExpiredDeactivatedOrganizations() {
-        var threshold = LocalDateTime.now().minus(4, ChronoUnit.MONTHS);
+        var threshold = LocalDateTime.now().minusMonths(4);
         List<Organization> expired = organizationRepository.findExpiredDeactivated(threshold);
         organizationRepository.deleteAll(expired);
         return expired.size();

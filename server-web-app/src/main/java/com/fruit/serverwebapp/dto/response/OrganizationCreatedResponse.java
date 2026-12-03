@@ -12,5 +12,7 @@ public record OrganizationCreatedResponse(
         Boolean isActive,
         String verificationCode,
         UserShortResponse createdBy,
+        Boolean isPublic,
+        String contactInformation,
         LocalDateTime createdAt) {
 }
