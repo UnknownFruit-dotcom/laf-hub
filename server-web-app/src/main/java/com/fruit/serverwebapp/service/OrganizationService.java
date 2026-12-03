@@ -41,12 +41,21 @@ public class OrganizationService {
     private final PasscodeGenerator passcodeGenerator;
 
     public List<OrganizationResponse> getOrgs(Boolean isActive) {
-        List<Organization> organizations = organizationRepository.findFiltered(isActive);
-        return organizationMapper.toResponseList(organizations);
+        return organizationMapper.toResponseList(organizationRepository.findFiltered(isActive, true));
     }
 
     public OrganizationResponse getOrgById(Long id) {
         Organization organization = organizationRepository.findByIdAndIsPublicIsTrue(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Organization not found with id: " + id));
+        return organizationMapper.toResponse(organization);
+    }
+
+    public List<OrganizationResponse> getOrgsForAdmin(Boolean isActive, Boolean isPublic) {
+        return organizationMapper.toResponseList(organizationRepository.findFiltered(isActive, isPublic));
+    }
+
+    public OrganizationResponse getOrgByIdForAdmin(Long id) {
+        Organization organization = organizationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found with id: " + id));
         return organizationMapper.toResponse(organization);
     }

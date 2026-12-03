@@ -12,6 +12,7 @@ import com.fruit.serverwebapp.service.OrganizationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -71,6 +72,7 @@ public class OrganizationController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @orgAccess.isOwner(#id, principal.id)")
     @PatchMapping("/{id}")
     public ResponseEntity<OrganizationResponse> updateOrg(
             @PathVariable Long id,
@@ -78,6 +80,7 @@ public class OrganizationController {
         return ResponseEntity.ok(organizationService.updateOrg(id, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteOrg(@PathVariable Long id) {
         organizationService.deleteOrg(id);

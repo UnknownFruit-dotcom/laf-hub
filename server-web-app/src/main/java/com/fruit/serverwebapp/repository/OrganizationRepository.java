@@ -14,9 +14,11 @@ import java.util.Optional;
 public interface OrganizationRepository extends JpaRepository<Organization, Long> {
     @Query("""
     SELECT o FROM Organization o
-    WHERE (:isActive IS NULL OR o.isActive = :isActive) AND o.isPublic = true
+    WHERE (:isActive IS NULL OR o.isActive = :isActive)
+    AND (:isPublic IS NULL OR o.isPublic = :isPublic)
     """)
-    List<Organization> findFiltered(@Param("isActive") Boolean isActive);
+    List<Organization> findFiltered(@Param("isActive") Boolean isActive,
+                                    @Param("isPublic") Boolean isPublic);
 
     @Query("""
     SELECT o FROM Organization o
@@ -30,4 +32,6 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
     Optional<Organization> findByIdAndIsPublicIsTrue(Long id);
 
     boolean existsByVerificationCodeHash(String verificationCodeHash);
+
+    boolean existsByIdAndCreatedById(Long id, Long userId);
 }
