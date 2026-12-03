@@ -6,10 +6,7 @@ import com.fruit.serverwebapp.dto.request.OrganizationUpdateRequest;
 import com.fruit.serverwebapp.dto.response.OrganizationCreatedResponse;
 import com.fruit.serverwebapp.dto.response.OrganizationResponse;
 import com.fruit.serverwebapp.dto.response.ParticipationResponse;
-import com.fruit.serverwebapp.exception.AlreadyJoinedException;
-import com.fruit.serverwebapp.exception.NotJoinedException;
-import com.fruit.serverwebapp.exception.OrganizationDeactivatedException;
-import com.fruit.serverwebapp.exception.ResourceNotFoundException;
+import com.fruit.serverwebapp.exception.*;
 import com.fruit.serverwebapp.mapper.OrganizationMapper;
 import com.fruit.serverwebapp.model.Organization;
 import com.fruit.serverwebapp.model.User;
@@ -20,7 +17,6 @@ import com.fruit.serverwebapp.repository.UserRepository;
 import com.fruit.serverwebapp.security.PasscodeHasher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -99,7 +95,7 @@ public class OrganizationService {
     public ParticipationResponse joinPrivateOrg(Long userId, String passcode) {
         String hash = passcodeHasher.hash(passcode);
         Organization org = organizationRepository.findByVerificationCodeHash(hash)
-                .orElseThrow(() -> new BadCredentialsException("Invalid passcode"));
+                .orElseThrow(() -> new InvalidPasscodeException("Invalid passcode"));
         return confirmJoining(org, userId, passcode, false);
     }
 
@@ -108,7 +104,7 @@ public class OrganizationService {
                                                  String passcode,
                                                  boolean verifyPasscode) {
         if (verifyPasscode && !passcodeHasher.hash(passcode).equals(org.getVerificationCodeHash())) {
-            throw new BadCredentialsException("Invalid passcode");
+            throw new InvalidPasscodeException("Invalid passcode");
         }
 
         if (Boolean.FALSE.equals(org.getIsActive())) {

@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -46,10 +45,10 @@ public class GlobalExceptionHandler {
         return ProblemDetailsFactory.of(HttpStatus.FORBIDDEN, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(BadCredentialsException.class)
-    public ProblemDetail handleBadCredentials(BadCredentialsException ex, HttpServletRequest request) {
+    @ExceptionHandler(InvalidPasscodeException.class)
+    public ProblemDetail handleInvalidPasscode(InvalidPasscodeException ex, HttpServletRequest request) {
         log.warn("{}", ex.getMessage());
-        return ProblemDetailsFactory.of(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+        return ProblemDetailsFactory.of(HttpStatus.FORBIDDEN, "Invalid passcode", request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
