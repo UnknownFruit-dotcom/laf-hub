@@ -14,7 +14,6 @@ public record ItemRequest(
         @NotBlank String title,
         @NotBlank String description,
         @NotNull @PastOrPresent LocalDateTime foundAt,
-        @NotNull Long foundById,
         @NotNull Long organizationId,
         @NotNull ItemStatus status) {
 }

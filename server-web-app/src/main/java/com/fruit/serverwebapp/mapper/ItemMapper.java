@@ -11,7 +11,6 @@ import java.util.List;
 public interface ItemMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "foundBy", ignore = true)
     @Mapping(target = "organization", ignore = true)
     Item toEntity(ItemRequest request);
 
