@@ -24,4 +24,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findFiltered(@Param("isActive") Boolean isActive);
 
     Optional<User> findByLoginAndIsActiveIsTrue(String login);
+
+    Optional<User> findByIdAndIsActiveIsTrue(Long id);
 }

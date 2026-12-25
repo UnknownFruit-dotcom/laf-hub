@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 @RequiredArgsConstructor
 public class CustomUserDetails implements UserDetails {
@@ -44,11 +45,11 @@ public class CustomUserDetails implements UserDetails {
     @Override
     public boolean equals(Object o) {
         return o instanceof CustomUserDetails other
-                && getUsername().equals(other.getUsername());
+                && Objects.equals(getId(), other.getId());
     }
 
     @Override
     public int hashCode() {
-        return getUsername().hashCode();
+        return Objects.hashCode(getId());
     }
 }
