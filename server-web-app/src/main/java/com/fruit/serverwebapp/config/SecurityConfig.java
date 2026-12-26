@@ -5,6 +5,7 @@ import com.fruit.serverwebapp.security.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 @EnableWebSecurity
 @EnableMethodSecurity
 @RequiredArgsConstructor
+@Slf4j
 public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
@@ -62,10 +64,15 @@ public class SecurityConfig {
                                     "userId", principal.getId(),
                                     "login", principal.getUsername()
                             );
+
+                            log.info("User login succeeded: id={}, login={}", principal.getId(), principal.getUsername());
                             objectMapper.writeValue(res.getWriter(), body);
                         })
-                        .failureHandler((req, res, ex) ->
-                                writeProblemDetail(req, res, HttpStatus.UNAUTHORIZED, "Invalid credentials"))
+                        .failureHandler((req, res, ex) -> {
+                            log.warn("User login failed: login={}, reason={}", req.getParameter("login"), ex.getClass().getSimpleName());
+                            writeProblemDetail(req, res, HttpStatus.UNAUTHORIZED, "Invalid credentials");
+                            }
+                        )
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/api/logout")
@@ -73,6 +80,8 @@ public class SecurityConfig {
                             res.setStatus(HttpServletResponse.SC_OK);
                             res.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             res.setCharacterEncoding(StandardCharsets.UTF_8.name());
+
+                            log.info("User logged out: login={}", auth != null ? auth.getName() : "anonymous");
                             objectMapper.writeValue(res.getWriter(), Map.of("message", "Logged out"));
                         }));
         return http.build();
