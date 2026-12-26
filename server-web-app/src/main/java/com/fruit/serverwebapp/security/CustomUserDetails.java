@@ -52,4 +52,7 @@ public class CustomUserDetails implements UserDetails {
     public int hashCode() {
         return Objects.hashCode(getId());
     }
+
+    @Override
+    public boolean isEnabled() { return Boolean.TRUE.equals(user.getIsActive()); }
 }
