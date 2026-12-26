@@ -1,5 +1,6 @@
 package com.fruit.serverwebapp.service;
 
+import com.fruit.serverwebapp.dto.request.RegistrationRequest;
 import com.fruit.serverwebapp.dto.request.UserCreationRequest;
 import com.fruit.serverwebapp.dto.request.UserLoginUpdateRequest;
 import com.fruit.serverwebapp.dto.request.UserUpdateRequest;
@@ -36,23 +37,21 @@ public class UserService {
 
     @Transactional
     public UserResponse createUser(UserCreationRequest request) {
-        User formedUser = formUser(request);
+        return createUserInternal(request.login(), request.password(), Role.USER);
+    }
 
-        User saved = userRepository.save(formedUser);
-        return userMapper.toResponse(saved);
+    @Transactional
+    public UserResponse createUser(RegistrationRequest request) {
+        return createUserInternal(request.login(), request.password(), Role.USER);
     }
 
     @Transactional
     public UserResponse createAdmin(UserCreationRequest request) {
-        User formedUser = formUser(request);
-
-        formedUser.setRole(Role.ADMIN);
-        User saved = userRepository.save(formedUser);
-        return userMapper.toResponse(saved);
+        return createUserInternal(request.login(), request.password(), Role.ADMIN);
     }
 
-    private User formUser(UserCreationRequest request) {
-        String normalizedLogin = request.login().trim().toLowerCase();
+    private UserResponse createUserInternal(String login, String password, Role role) {
+        String normalizedLogin = login.trim().toLowerCase();
 
         if (userRepository.existsByLogin(normalizedLogin)) {
             throw new AlreadyExistsException("User with login '" + normalizedLogin + "' already exists");
@@ -60,11 +59,15 @@ public class UserService {
 
         User user = new User();
         user.setLogin(normalizedLogin);
+        user.setRole(role);
         user.setCreatedAt(LocalDateTime.now());
+        user.setIsActive(Boolean.TRUE);
 
-        String hashedPassword = passwordEncoder.encode(request.password());
+        String hashedPassword = passwordEncoder.encode(password);
         user.setPasswordHash(hashedPassword);
-        return user;
+
+        User saved = userRepository.save(user);
+        return userMapper.toResponse(saved);
     }
 
     public List<UserResponse> getUsers(Boolean isActive) {
