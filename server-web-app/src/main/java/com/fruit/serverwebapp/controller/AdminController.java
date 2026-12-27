@@ -1,11 +1,13 @@
 package com.fruit.serverwebapp.controller;
 
+import com.fruit.serverwebapp.dto.request.ChangeUserRoleRequest;
 import com.fruit.serverwebapp.dto.request.UserCreationRequest;
 import com.fruit.serverwebapp.dto.request.UserUpdateRequest;
 import com.fruit.serverwebapp.dto.response.ItemResponse;
 import com.fruit.serverwebapp.dto.response.OrganizationResponse;
 import com.fruit.serverwebapp.dto.response.UserResponse;
 import com.fruit.serverwebapp.model.ItemStatus;
+import com.fruit.serverwebapp.security.CustomUserDetails;
 import com.fruit.serverwebapp.service.ItemService;
 import com.fruit.serverwebapp.service.OrganizationService;
 import com.fruit.serverwebapp.service.UserService;
@@ -13,6 +15,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -66,8 +69,9 @@ public class AdminController {
     @PatchMapping("/users/{id}")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Long id,
-            @Valid @RequestBody UserUpdateRequest request) {
-        return ResponseEntity.ok(userService.updateUser(id, request));
+            @Valid @RequestBody UserUpdateRequest request,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(userService.updateUser(id, request, currentUser.getId()));
     }
 
     @PostMapping("/users")
@@ -79,5 +83,13 @@ public class AdminController {
                 .buildAndExpand(userResponse.id())
                 .toUri();
         return ResponseEntity.created(location).body(userResponse);
+    }
+
+    @PatchMapping("/users/{id}/role")
+    public ResponseEntity<UserResponse> changeUserRole(
+            @PathVariable Long id,
+            @Valid @RequestBody ChangeUserRoleRequest request,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(userService.changeUserRole(id, request, currentUser.getId()));
     }
 }

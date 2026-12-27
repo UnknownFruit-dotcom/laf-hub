@@ -32,11 +32,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             AlreadyExistsException.class,
             AlreadyJoinedException.class,
-            SameStatusException.class
+            SameStatusException.class,
+            SameRoleException.class
     })
     public ProblemDetail handleConflict(RuntimeException ex, HttpServletRequest request) {
         log.warn("{}", ex.getMessage());
         return ProblemDetailsFactory.of(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(LastAdminException.class)
+    public ProblemDetail handleUnprocessableEntity(LastAdminException ex, HttpServletRequest request) {
+        log.warn("{}", ex.getMessage());
+        return ProblemDetailsFactory.of(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage(), request);
     }
 
     @ExceptionHandler(OrganizationDeactivatedException.class)

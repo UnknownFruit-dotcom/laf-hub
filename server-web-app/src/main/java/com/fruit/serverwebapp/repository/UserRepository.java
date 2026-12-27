@@ -1,5 +1,6 @@
 package com.fruit.serverwebapp.repository;
 
+import com.fruit.serverwebapp.model.Role;
 import com.fruit.serverwebapp.model.User;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -26,4 +27,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByLoginAndIsActiveIsTrue(String login);
 
     Optional<User> findByIdAndIsActiveIsTrue(Long id);
+
+    long countByRoleAndIsActiveTrue(Role role);
 }
